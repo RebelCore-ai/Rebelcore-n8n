@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "n8n nodes for RebelCore: summarise text, ask your data, and work with your RebelVault files and Agent tasks.",
 	"license": "MIT",
-	"homepage": "https://github.com/GITHUB_OWNER/rebelcore-n8n#readme",
+	"homepage": "https://github.com/RebelCore-ai/Rebelcore-n8n#readme",
 	"keywords": [
 		"n8n-community-node-package",
 		"n8n",
@@ -19,10 +19,10 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/GITHUB_OWNER/rebelcore-n8n.git"
+		"url": "git+https://github.com/RebelCore-ai/Rebelcore-n8n.git"
 	},
 	"bugs": {
-		"url": "https://github.com/GITHUB_OWNER/rebelcore-n8n/issues"
+		"url": "https://github.com/RebelCore-ai/Rebelcore-n8n/issues"
 	},
 	"publishConfig": {
 		"access": "public",

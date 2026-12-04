@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- First release published from GitHub Actions with npm provenance. No change to the nodes.
+
 ## 0.1.0
 
 First release.

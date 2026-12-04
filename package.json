@@ -1,6 +1,6 @@
 {
 	"name": "@rebelcore/n8n-nodes-rebelcore",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n nodes for RebelCore: summarise text, ask your data, and work with your RebelVault files and Agent tasks.",
 	"license": "MIT",
 	"homepage": "https://github.com/RebelCore-ai/Rebelcore-n8n#readme",

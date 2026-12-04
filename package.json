@@ -1,0 +1,64 @@
+{
+	"name": "@rebelcore/n8n-nodes-rebelcore",
+	"version": "0.1.0",
+	"description": "n8n nodes for RebelCore: summarise text, ask your data, and work with your RebelVault files and Agent tasks.",
+	"license": "MIT",
+	"homepage": "https://github.com/GITHUB_OWNER/rebelcore-n8n#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"rebelcore",
+		"rebelvault",
+		"ai",
+		"summarisation"
+	],
+	"author": {
+		"name": "RebelCore",
+		"email": "service@rebelcore.ai",
+		"url": "https://www.rebelcore.ai"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/GITHUB_OWNER/rebelcore-n8n.git"
+	},
+	"bugs": {
+		"url": "https://github.com/GITHUB_OWNER/rebelcore-n8n/issues"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "n8n-node build && node --test test/",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/RebelCoreApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/RebelCore/RebelCore.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "^1.4.3",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

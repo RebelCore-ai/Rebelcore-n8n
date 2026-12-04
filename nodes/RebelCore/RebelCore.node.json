@@ -1,0 +1,18 @@
+{
+	"node": "@rebelcore/n8n-nodes-rebelcore.rebelCore",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Data & Storage", "Productivity"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://docs.rebelcore.ai/integration/personal-access-tokens/"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/GITHUB_OWNER/rebelcore-n8n#readme"
+			}
+		]
+	}
+}

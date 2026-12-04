@@ -88,6 +88,7 @@ Tested with n8n 2.x. Requires Node.js 20 or later.
 
 ## Links
 
+- [Setup guide for these nodes](https://docs.rebelcore.ai/integration/n8n/)
 - [RebelCore documentation](https://docs.rebelcore.ai)
 - [RebelCore public API](https://docs.rebelcore.ai/integration/overview/)
 - [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/)

@@ -15,6 +15,12 @@ Every call goes through the RebelCore public API with your own access. Your orga
 
 See n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for other ways.
 
+**Installing by hand** (for example with `npm` in `~/.n8n/nodes`): add `--legacy-peer-deps`. n8n already supplies `n8n-workflow`, and installing it again needs a native build:
+
+```
+npm install --legacy-peer-deps @rebelcore/n8n-nodes-rebelcore
+```
+
 ## Credentials
 
 Add a **RebelCore API** credential and choose how it signs in.
@@ -54,6 +60,10 @@ The credential's **Test** button calls `GET /api/v1/me` and shows whether the co
 | Task | Delete | Deletes a task. |
 
 The node can also be used as a **tool by n8n's AI Agent**. On self-hosted n8n, community nodes as tools may need the environment variable `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`.
+
+## Templates
+
+Ready-made, tested workflows to import: see [templates/](templates/).
 
 ## Example workflows
 

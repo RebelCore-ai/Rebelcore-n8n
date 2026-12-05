@@ -9,6 +9,15 @@ Use [RebelCore™](https://www.rebelcore.ai) in your n8n workflows and AI agents
 
 Every call goes through the RebelCore public API with your own access. Your organisation's privacy settings apply as they do in the RebelCore Agent: Mask to AI, dataset exposure rules and human review.
 
+## See it work
+
+[![RebelCore nodes in n8n: an AI agent answers from company data](media/rebelcore-n8n-demo-poster.png)](media/rebelcore-n8n-demo.mp4)
+
+**[Watch the 2-minute demo (MP4)](media/rebelcore-n8n-demo.mp4)**, recorded in n8n 3.4.4 against a live RebelCore organisation:
+
+- **Summarise new emails to Slack:** an email goes in, and RebelCore returns a bullet summary.
+- **An AI agent with RebelCore tools:** the agent answers a data question from the company's dataset, and summarises a note.
+
 ## Install
 
 **Self-hosted n8n:** **Settings → Community Nodes → Install**, then enter `@rebelcore/n8n-nodes-rebelcore`.
@@ -63,7 +72,7 @@ The node can also be used as a **tool by n8n's AI Agent**. On self-hosted n8n, c
 
 ## Templates
 
-Ready-made, tested workflows to import: see [templates/](templates/).
+Four ready-made, tested workflows to import: summarise new emails to Slack, a morning data question to Microsoft Teams, saving Outlook attachments to RebelVault, and an AI agent with RebelCore tools. See [templates/](templates/).
 
 ## Example workflows
 

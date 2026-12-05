@@ -1,0 +1,138 @@
+{
+  "name": "Morning data question to Microsoft Teams with RebelCore",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Morning data question to Microsoft Teams with RebelCore\n\n### How it works\n\nEvery weekday at 08:00 this workflow asks **RebelCore** a question about your company data in plain language, for example overdue bookings by branch, and posts the answer to a Microsoft Teams channel. RebelCore answers from the datasets you choose, with your own access, masks personal details before the AI sees them, and records every question in your organisation's audit.\n\n### Setup steps\n\n- Install the community node **@rebelcore/n8n-nodes-rebelcore** (Settings → Community Nodes).\n- In the RebelCore Agent, open **Connections** and create a personal access token (**Read and ask only** is enough). Your Super Admin must allow tokens first. Add it as a **RebelCore API** credential.\n- In **Ask Company Data**, pick your datasets and write your question.\n- Connect Microsoft Teams and choose the team and channel in **Post Answer to Teams Channel**.\n- Run it once, then activate the workflow.\n\n### Customization\n\nBe specific about the period and grouping, and say how you want the answer: \"How many bookings are overdue today, by branch? Answer as a short list, most overdue first.\" Change the schedule in **Every Weekday at 08:00**, or add more questions in a row and post them together.\n\nGuide: https://docs.rebelcore.ai/integration/n8n/",
+        "width": 480,
+        "height": 680
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -128
+      ],
+      "name": "Sticky Note",
+      "id": "2b7d1c90-4b8e-4f0a-9d6e-7a1c3e5f9a01"
+    },
+    {
+      "parameters": {
+        "content": "## Daily question to Teams\n\nOn a schedule, asks RebelCore about your company data and posts the answer to Teams.",
+        "width": 672,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -128
+      ],
+      "name": "Sticky Note1",
+      "id": "2b7d1c90-4b8e-4f0a-9d6e-7a1c3e5f9a02"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "2b7d1c90-4b8e-4f0a-9d6e-7a1c3e5f9a03",
+      "name": "Every Weekday at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "data",
+        "operation": "ask",
+        "question": "How many bookings are overdue today, by branch? Answer as a short list, most overdue first.",
+        "datasetIds": [],
+        "askOptions": {}
+      },
+      "id": "2b7d1c90-4b8e-4f0a-9d6e-7a1c3e5f9a04",
+      "name": "Ask Company Data",
+      "type": "@rebelcore/n8n-nodes-rebelcore.rebelCore",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "channelMessage",
+        "operation": "create",
+        "teamId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "contentType": "html",
+        "message": "=<b>Good morning. Today's numbers</b><br>{{ $json.answer.replace(/\\n/g, '<br>') }}",
+        "options": {}
+      },
+      "id": "2b7d1c90-4b8e-4f0a-9d6e-7a1c3e5f9a05",
+      "name": "Post Answer to Teams Channel",
+      "type": "n8n-nodes-base.microsoftTeams",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Weekday at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Ask Company Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Company Data": {
+      "main": [
+        [
+          {
+            "node": "Post Answer to Teams Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

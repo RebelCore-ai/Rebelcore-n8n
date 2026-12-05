@@ -1,0 +1,122 @@
+{
+  "name": "Save Outlook email attachments to RebelVault with RebelCore",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Save Outlook email attachments to RebelVault with RebelCore\n\n### How it works\n\nThis workflow watches Outlook for new emails with attachments, splits each email into one item per file, and saves every file to your own **RebelVault** in RebelCore. There the RebelCore Agent can search and answer questions about the invoices, quotes, reports and contracts, with sources. Retries never save a file twice, and every upload is in your organisation's audit.\n\n### Setup steps\n\n- Install the community node **@rebelcore/n8n-nodes-rebelcore** (Settings → Community Nodes).\n- In the RebelCore Agent, open **Connections** and create a personal access token (**Full** access, because it saves files). Your Super Admin must allow tokens first. Add it as a **RebelCore API** credential.\n- Connect the Microsoft Outlook account used by **When Email With Attachments Arrives**.\n- Run it once, then activate the workflow.\n\n### Customization\n\nNarrow the Outlook trigger to one folder or sender with its filters. **Split Attachments Into Files** keeps the subject and sender with each file; add a step after **Save File to RebelVault** to post a confirmation to Teams or Slack.\n\nGuide: https://docs.rebelcore.ai/integration/n8n/",
+        "width": 480,
+        "height": 680
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -128
+      ],
+      "name": "Sticky Note",
+      "id": "8e2a4f61-3c7b-4d19-8f5e-1b9c6d2a7e01"
+    },
+    {
+      "parameters": {
+        "content": "## Attachments to RebelVault\n\nReceives emails with attachments, makes one item per file, and saves each to RebelVault.",
+        "width": 672,
+        "height": 304,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -128
+      ],
+      "name": "Sticky Note1",
+      "id": "8e2a4f61-3c7b-4d19-8f5e-1b9c6d2a7e02"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "output": "simple",
+        "filters": {
+          "hasAttachments": true
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "8e2a4f61-3c7b-4d19-8f5e-1b9c6d2a7e03",
+      "name": "When Email With Attachments Arrives",
+      "type": "n8n-nodes-base.microsoftOutlookTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per attachment, each in the binary field \"data\".\nconst out = [];\nfor (const item of $input.all()) {\n  for (const [key, file] of Object.entries(item.binary || {})) {\n    out.push({\n      json: {\n        subject: item.json.subject,\n        from: item.json.from?.emailAddress?.address ?? item.json.from,\n        fileName: file.fileName,\n        attachment: key,\n      },\n      binary: { data: file },\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "8e2a4f61-3c7b-4d19-8f5e-1b9c6d2a7e04",
+      "name": "Split Attachments Into Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "binaryPropertyName": "data",
+        "fileName": ""
+      },
+      "id": "8e2a4f61-3c7b-4d19-8f5e-1b9c6d2a7e05",
+      "name": "Save File to RebelVault",
+      "type": "@rebelcore/n8n-nodes-rebelcore.rebelCore",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Email With Attachments Arrives": {
+      "main": [
+        [
+          {
+            "node": "Split Attachments Into Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Attachments Into Files": {
+      "main": [
+        [
+          {
+            "node": "Save File to RebelVault",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

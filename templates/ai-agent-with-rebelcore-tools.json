@@ -1,0 +1,229 @@
+{
+  "name": "AI agent that answers from your company data with RebelCore",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI agent that answers from your company data with RebelCore\n\n### How it works\n\nA chat agent that uses **RebelCore** as its tools. When a question needs your company data, the agent calls **Ask Company Data**, and RebelCore answers from the datasets you chose, with your own access, masking personal details before any model sees them and recording every call in your organisation's audit. The agent can also **Summarise Text** you paste in, and **Create Report** sets up a report that RebelCore runs and emails to you.\n\n### Setup steps\n\n- Install the community node **@rebelcore/n8n-nodes-rebelcore** (Settings → Community Nodes). On self-hosted n8n, set `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true` so community nodes can be tools.\n- In the RebelCore Agent, open **Connections** and create a personal access token (**Full** access, because **Create Report** creates tasks). Your Super Admin must allow tokens first. Add it as a **RebelCore API** credential. Use it on all three RebelCore tools.\n- In **Ask Company Data**, pick the datasets this agent may use.\n- Add your OpenAI credential to **OpenAI Chat Model**, or swap in another chat model.\n- Open the chat and ask, for example: \"How many bookings are overdue, by branch?\"\n\n### Customization\n\nEdit the agent's system message to fit your team. Each tool's description tells the agent when to use it; the values marked ✨ are filled in by the agent. Remove **Create Report** if the agent shouldn't set up reports.\n\nGuide: https://docs.rebelcore.ai/integration/n8n/",
+        "width": 480,
+        "height": 760
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -128
+      ],
+      "name": "Sticky Note",
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e01"
+    },
+    {
+      "parameters": {
+        "content": "## Chat agent with RebelCore tools\n\nA chat agent with memory that calls RebelCore to answer from company data, summarise text and create reports.",
+        "width": 900,
+        "height": 520,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -128
+      ],
+      "name": "Sticky Note1",
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e02"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e03",
+      "name": "When Chat Message Received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5e1f9c2a-8b3d-4e7f-a6c1-0d9b2e4f7a13"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a helpful assistant for our team. When a question is about our company's data (bookings, customers, fleet, finance, operations), use the \"Ask Company Data\" tool and answer from what it returns; never guess numbers. Use \"Summarise Text\" for long text the user pastes. Use \"Create Report\" only when the user asks for a report or a recurring update, and confirm what you set up. Keep answers short and clear."
+        }
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e04",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e05",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e06",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Answers questions about our company's data (bookings, customers, fleet, finance, operations) from RebelCore. Input: one clear question in plain language, including the period and grouping if relevant.",
+        "resource": "data",
+        "operation": "ask",
+        "question": "={{ $fromAI('question', 'The question about the company data, in plain language', 'string') }}",
+        "datasetIds": [],
+        "askOptions": {}
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e07",
+      "name": "Ask Company Data",
+      "type": "@rebelcore/n8n-nodes-rebelcore.rebelCoreTool",
+      "typeVersion": 1,
+      "position": [
+        400,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Summarises a long piece of text (an email, a document, notes) in a few bullet points. Input: the full text.",
+        "resource": "text",
+        "operation": "summarise",
+        "text": "={{ $fromAI('text', 'The full text to summarise', 'string') }}",
+        "summaryOptions": {
+          "format": "bullets",
+          "length": "short"
+        }
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e08",
+      "name": "Summarise Text",
+      "type": "@rebelcore/n8n-nodes-rebelcore.rebelCoreTool",
+      "typeVersion": 1,
+      "position": [
+        560,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Sets up a report that RebelCore runs once now and emails to the user. Use only when the user asks for a report. Input: a short title and the report request in plain language (ask for an Excel workbook if they want a spreadsheet).",
+        "resource": "task",
+        "operation": "create",
+        "title": "={{ $fromAI('title', 'A short title for the report', 'string') }}",
+        "prompt": "={{ $fromAI('report', 'What the report should contain, in plain language', 'string') }}",
+        "schedule": "once",
+        "createFields": {
+          "emailResults": true,
+          "maxRuns": 1
+        }
+      },
+      "id": "c4d8e2f1-7a3b-4c6d-9e1f-2a5b8c7d3e09",
+      "name": "Create Report",
+      "type": "@rebelcore/n8n-nodes-rebelcore.rebelCoreTool",
+      "typeVersion": 1,
+      "position": [
+        720,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "When Chat Message Received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Company Data": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Text": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Report": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

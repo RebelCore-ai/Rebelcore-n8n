@@ -6,29 +6,34 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Summarise new emails to Slack with RebelCore\n\nEvery new email in Gmail is summarised in a few bullet points by **RebelCore**, a governed private AI platform, and posted to a Slack channel.\n\nRebelCore masks names and personal details before the AI sees them, answers from the email alone, and records every call in your organisation's audit.\n\n### Set up (5 minutes)\n1. Install the community node **@rebelcore/n8n-nodes-rebelcore** (Settings → Community Nodes).\n2. In the RebelCore Agent, open **Connections** and create a personal access token (Read and ask only is enough). Your Super Admin must allow tokens first.\n3. Add a **RebelCore API** credential with that token.\n4. Connect your **Gmail** and **Slack** credentials and pick the Slack channel.\n5. Activate the workflow.\n\nSetup guide: https://docs.rebelcore.ai/integration/n8n/",
-        "height": 520,
-        "width": 420,
-        "color": 4
+        "content": "## Summarise new emails to Slack with RebelCore\n\n### How it works\n\nThis workflow watches Gmail for new emails, sends each email to **RebelCore** to summarise in a few bullet points, and posts the summary to Slack with the subject and sender. RebelCore masks names and personal details before the AI sees them, answers from the email alone, and records every call in your organisation's audit.\n\n### Setup steps\n\n- Install the community node **@rebelcore/n8n-nodes-rebelcore** (Settings → Community Nodes).\n- In the RebelCore Agent, open **Connections** and create a personal access token (**Read and ask only** is enough). Your Super Admin must allow tokens first. Add it as a **RebelCore API** credential.\n- Connect the Gmail account used by **When New Email Arrives**.\n- Connect Slack and choose the channel in **Send Summary to Slack Channel**.\n- Run it once, then activate the workflow.\n\n### Customization\n\nIn **Summarise Email Content**, choose the length (short, medium, detailed), bullet points or a paragraph, the language, or extra instructions such as \"list any dates and amounts\". Add filters to the Gmail trigger to summarise only some emails, or swap Slack for Teams or email.\n\nGuide: https://docs.rebelcore.ai/integration/n8n/",
+        "width": 480,
+        "height": 680
       },
-      "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c01",
-      "name": "About this template",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-520, -140]
+      "position": [
+        -608,
+        -128
+      ],
+      "name": "Sticky Note",
+      "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c01"
     },
     {
       "parameters": {
-        "content": "### Change the summary\nOpen **Summarise email** to choose the length (short, medium, detailed), bullet points or a paragraph, the language, or extra instructions such as \"list any dates and amounts\".",
-        "height": 200,
-        "width": 300,
+        "content": "## Summarise emails to Slack\n\nDetects new Gmail messages, summarises them with RebelCore, and sends the summary to Slack.",
+        "width": 672,
+        "height": 304,
         "color": 7
       },
-      "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c02",
-      "name": "Change the summary",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [180, 180]
+      "position": [
+        -48,
+        -128
+      ],
+      "name": "Sticky Note1",
+      "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c02"
     },
     {
       "parameters": {
@@ -44,10 +49,13 @@
         "options": {}
       },
       "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c03",
-      "name": "New email",
+      "name": "When New Email Arrives",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -60,10 +68,13 @@
         }
       },
       "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c04",
-      "name": "Summarise email",
+      "name": "Summarise Email Content",
       "type": "@rebelcore/n8n-nodes-rebelcore.rebelCore",
       "typeVersion": 1,
-      "position": [240, 0]
+      "position": [
+        240,
+        0
+      ]
     },
     {
       "parameters": {
@@ -73,33 +84,36 @@
           "value": "",
           "mode": "list"
         },
-        "text": "=:envelope: *{{ $('New email').item.json.subject }}*\nFrom {{ $('New email').item.json.from.text }}\n\n{{ $json.summary }}",
+        "text": "=:envelope: *{{ $('When New Email Arrives').item.json.subject }}*\nFrom {{ $('When New Email Arrives').item.json.from.text }}\n\n{{ $json.summary }}",
         "otherOptions": {}
       },
       "id": "6f3c6a52-6d0e-4d9b-9a3b-2f6b5e1a0c05",
-      "name": "Post to Slack",
+      "name": "Send Summary to Slack Channel",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
-      "position": [480, 0]
+      "position": [
+        480,
+        0
+      ]
     }
   ],
   "connections": {
-    "New email": {
+    "When New Email Arrives": {
       "main": [
         [
           {
-            "node": "Summarise email",
+            "node": "Summarise Email Content",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Summarise email": {
+    "Summarise Email Content": {
       "main": [
         [
           {
-            "node": "Post to Slack",
+            "node": "Send Summary to Slack Channel",
             "type": "main",
             "index": 0
           }

@@ -10,7 +10,17 @@ import type {
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { nodeProperties } from './properties';
-import { CREDENTIAL, idempotencyKey, listOf, rebelCoreRequest } from './transport';
+import { CREDENTIAL, getPaged, idempotencyKey, listOf, rebelCoreRequest } from './transport';
+
+// The most one request may ask for; the node pages past it (offset).
+export const PAGE_SIZE = { datasets: 200, tasks: 200, runs: 100 };
+
+/** undefined = Return All; otherwise the Limit. */
+function wanted(this: IExecuteFunctions, i: number): number | undefined {
+	return (this.getNodeParameter('returnAll', i, false) as boolean)
+		? undefined
+		: (this.getNodeParameter('limit', i, 50) as number);
+}
 
 const SUMMARY_LENGTH: Record<string, string> = {
 	short: 'in two or three sentences',
@@ -54,8 +64,8 @@ export class RebelCore implements INodeType {
 	methods = {
 		loadOptions: {
 			async getDatasets(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				const response = await rebelCoreRequest.call(this, 'GET', '/datasets', { qs: { limit: 200 } });
-				return listOf(response, 'items').map((d) => ({
+				const datasets = await getPaged.call(this, '/datasets', 'items', { pageSize: PAGE_SIZE.datasets, idKey: 'spec_id' });
+				return datasets.map((d) => ({
 					name: String(d.name ?? d.spec_id),
 					value: String(d.spec_id),
 					description: [d.status, d.row_count !== undefined ? `${d.row_count} rows` : ''].filter(Boolean).join(' · '),
@@ -104,7 +114,13 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 
 	if (resource === 'data') {
 		if (operation === 'listDatasets') {
-			return many(listOf(await rebelCoreRequest.call(this, 'GET', '/datasets', { qs: { limit: 200 } }), 'items'));
+			return many(
+				await getPaged.call(this, '/datasets', 'items', {
+					pageSize: PAGE_SIZE.datasets,
+					idKey: 'spec_id',
+					wanted: wanted.call(this, i),
+				}),
+			);
 		}
 		const options = this.getNodeParameter('askOptions', i, {}) as IDataObject;
 		const body: IDataObject = {
@@ -121,12 +137,19 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 	}
 
 	if (resource === 'file') {
-		if (operation === 'getAll') return many(listOf(await rebelCoreRequest.call(this, 'GET', '/files'), 'files'));
+		if (operation === 'getAll') {
+			// GET /files always answers with the whole list (it does not page);
+			// Limit keeps the first entries of it.
+			const files = listOf(await rebelCoreRequest.call(this, 'GET', '/files'), 'files');
+			const limit = wanted.call(this, i);
+			return many(limit === undefined ? files : files.slice(0, limit));
+		}
 		if (operation === 'upload') {
 			const field = this.getNodeParameter('binaryPropertyName', i) as string;
 			const binary = this.helpers.assertBinaryData(i, field);
 			const buffer = await this.helpers.getBinaryDataBuffer(i, field);
-			const name = (this.getNodeParameter('fileName', i, '') as string) || binary.fileName || 'upload.bin';
+			const options = this.getNodeParameter('uploadOptions', i, {}) as IDataObject;
+			const name = (options.fileName ? String(options.fileName) : '') || binary.fileName || 'upload.bin';
 			const form = new FormData();
 			form.append('file', new Blob([new Uint8Array(buffer)], { type: binary.mimeType || 'application/octet-stream' }), name);
 			return one(
@@ -163,8 +186,9 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 
 	if (resource === 'task') {
 		if (operation === 'getAll') {
-			const limit = this.getNodeParameter('limit', i) as number;
-			return many(listOf(await rebelCoreRequest.call(this, 'GET', '/tasks', { qs: { limit } }), 'tasks'));
+			return many(
+				await getPaged.call(this, '/tasks', 'tasks', { pageSize: PAGE_SIZE.tasks, idKey: 'task_id', wanted: wanted.call(this, i) }),
+			);
 		}
 		if (operation === 'create') {
 			const fields = this.getNodeParameter('createFields', i, {}) as IDataObject;
@@ -192,8 +216,13 @@ async function run(this: IExecuteFunctions, resource: string, operation: string,
 		if (operation === 'get') return one(await rebelCoreRequest.call(this, 'GET', `/tasks/${taskId}`));
 		if (operation === 'delete') return one(await rebelCoreRequest.call(this, 'DELETE', `/tasks/${taskId}`));
 		if (operation === 'getRuns') {
-			const limit = Math.min(100, this.getNodeParameter('limit', i) as number);
-			return many(listOf(await rebelCoreRequest.call(this, 'GET', `/tasks/${taskId}/runs`, { qs: { limit } }), 'runs'));
+			return many(
+				await getPaged.call(this, `/tasks/${taskId}/runs`, 'runs', {
+					pageSize: PAGE_SIZE.runs,
+					idKey: 'run_id',
+					wanted: wanted.call(this, i),
+				}),
+			);
 		}
 		if (operation === 'update') {
 			const fields = this.getNodeParameter('updateFields', i, {}) as IDataObject;

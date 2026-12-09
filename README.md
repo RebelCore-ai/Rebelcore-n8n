@@ -59,7 +59,7 @@ The credential's **Test** button calls `GET /api/v1/me` and shows whether the co
 | Text | Ask | Answers a question from the text you pass in alone. |
 | Data | Ask | Asks a question of one or more datasets (picked from your list, or IDs by expression). It can also search the datasets' documents, your own files and, where your organisation allows, the web. Send a **Conversation ID** to keep follow-up questions together. |
 | Data | List Datasets | The datasets you may query, with their IDs. |
-| File | Upload | Saves a binary file from the workflow in your own RebelVault, where the Agent can search it. Retries never upload twice. |
+| File | Upload | Saves a binary file from the workflow in your own RebelVault, where the Agent can search it. Retries never upload twice. Under **Options**, **File Name** saves it under another name. |
 | File | Get / Get Many | A file's details, or every file you can use. |
 | File | Download | Downloads a file into a binary field. |
 | File | Delete | Deletes a file you own. |
@@ -67,6 +67,8 @@ The credential's **Test** button calls `GET /api/v1/me` and shows whether the co
 | Task | Get / Get Many / Get Runs | A task, your tasks, or a task's run results. |
 | Task | Update | Renames, rewords, pauses, resumes or reschedules a task. |
 | Task | Delete | Deletes a task. |
+
+The list operations (**List Datasets**, file **Get Many**, task **Get Many** and **Get Runs**) have **Return All**, or a **Limit** when it is off. The node fetches page after page for you, so any limit is honoured. File **Get Many** comes back from RebelCore as one whole list; the limit keeps its first entries.
 
 The node can also be used as a **tool by n8n's AI Agent**. On self-hosted n8n, community nodes as tools may need the environment variable `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true`.
 

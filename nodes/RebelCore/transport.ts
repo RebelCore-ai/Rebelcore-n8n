@@ -65,3 +65,41 @@ export function listOf(response: unknown, key: string): IDataObject[] {
 	const value = (response as IDataObject | undefined)?.[key];
 	return Array.isArray(value) ? (value as IDataObject[]) : [];
 }
+
+/** Safety stop for a list that never ends (1000 pages). */
+export const MAX_PAGES = 1000;
+
+/**
+ * A list that pages with `limit` and `offset`: every page (Return All) or the
+ * first `wanted` entries. Requests ask for at most `pageSize` (the endpoint's
+ * own maximum) and follow the offset. A short page is the last one. A page with
+ * nothing new (by `idKey`) also ends the list, so a server that ignored the
+ * offset can never make the node loop.
+ */
+export async function getPaged(
+	this: Context,
+	path: string,
+	key: string,
+	options: { pageSize: number; wanted?: number; idKey: string; qs?: IDataObject },
+): Promise<IDataObject[]> {
+	const out: IDataObject[] = [];
+	const seen = new Set<string>();
+	let offset = 0;
+	for (let pages = 0; pages < MAX_PAGES; pages++) {
+		const size = options.wanted === undefined ? options.pageSize : Math.min(options.pageSize, options.wanted - out.length);
+		if (size <= 0) break;
+		const response = await rebelCoreRequest.call(this, 'GET', path, { qs: { ...(options.qs ?? {}), limit: size, offset } });
+		const page = listOf(response, key);
+		let added = 0;
+		for (const entry of page) {
+			const id = String(entry[options.idKey] ?? '');
+			if (id && seen.has(id)) continue;
+			if (id) seen.add(id);
+			out.push(entry);
+			added++;
+		}
+		if (page.length < size || added === 0) break;
+		offset += page.length;
+	}
+	return out;
+}

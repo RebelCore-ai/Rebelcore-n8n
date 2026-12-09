@@ -81,14 +81,122 @@ test('asking datasets sends the datasets and the privacy switches', async () => 
 });
 
 test('a list becomes one item per entry', async () => {
-	const ctx = context({ params: { resource: 'data', operation: 'listDatasets' }, responses: [{ items: [{ spec_id: 'a' }, { spec_id: 'b' }] }] });
+	const ctx = context({
+		params: { resource: 'data', operation: 'listDatasets', returnAll: false, limit: 50 },
+		responses: [{ items: [{ spec_id: 'a' }, { spec_id: 'b' }] }],
+	});
 	const [out] = await run(ctx);
 	assert.deepEqual(out.map((o) => o.json.spec_id), ['a', 'b']);
-	assert.deepEqual(ctx.calls[0].qs, { limit: 200 });
+	assert.deepEqual(ctx.calls[0].qs, { limit: 50, offset: 0 });
+	assert.equal(ctx.calls.length, 1); // a short page is the last
+});
+
+// ── paging (n8n review, 2026-12-09) ─────────────────────────────────────
+const ids = (prefix, from, count, key) => Array.from({ length: count }, (_, n) => ({ [key]: `${prefix}${from + n}` }));
+
+test('Return All follows the offset until a short page (tasks, 200 a page)', async () => {
+	const ctx = context({
+		params: { resource: 'task', operation: 'getAll', returnAll: true },
+		responses: [{ tasks: ids('t', 0, 200, 'task_id') }, { tasks: ids('t', 200, 200, 'task_id') }, { tasks: ids('t', 400, 7, 'task_id') }],
+	});
+	const [out] = await run(ctx);
+	assert.equal(out.length, 407);
+	assert.deepEqual(ctx.calls.map((c) => c.qs), [{ limit: 200, offset: 0 }, { limit: 200, offset: 200 }, { limit: 200, offset: 400 }]);
+	assert.ok(ctx.calls.every((c) => c.url.endsWith('/api/v1/tasks')));
+});
+
+test('a Limit above one page pages to exactly that many (runs, 100 a page)', async () => {
+	const ctx = context({
+		params: { resource: 'task', operation: 'getRuns', taskId: 'task 1', returnAll: false, limit: 150 },
+		responses: [{ runs: ids('r', 0, 100, 'run_id') }, { runs: ids('r', 100, 50, 'run_id') }],
+	});
+	const [out] = await run(ctx);
+	assert.equal(out.length, 150);
+	assert.deepEqual(ctx.calls.map((c) => c.qs), [{ limit: 100, offset: 0 }, { limit: 50, offset: 100 }]);
+	assert.ok(ctx.calls[0].url.endsWith('/api/v1/tasks/task%201/runs'));
+	// No request ever asks for more than the endpoint allows.
+	assert.ok(ctx.calls.every((c) => c.qs.limit <= 100));
+});
+
+test('a Limit within one page is one request', async () => {
+	const ctx = context({ params: { resource: 'task', operation: 'getAll', returnAll: false, limit: 20 }, responses: [{ tasks: ids('t', 0, 20, 'task_id') }] });
+	const [out] = await run(ctx);
+	assert.equal(out.length, 20);
+	assert.deepEqual(ctx.calls.map((c) => c.qs), [{ limit: 20, offset: 0 }]);
+});
+
+test('datasets page too, and an exact last page ends on the empty page after it', async () => {
+	const ctx = context({
+		params: { resource: 'data', operation: 'listDatasets', returnAll: true },
+		responses: [{ items: ids('s', 0, 200, 'spec_id') }, { items: [] }],
+	});
+	const [out] = await run(ctx);
+	assert.equal(out.length, 200);
+	assert.deepEqual(ctx.calls.map((c) => c.qs), [{ limit: 200, offset: 0 }, { limit: 200, offset: 200 }]);
+});
+
+test('a server that ignores the offset cannot make the node loop', async () => {
+	const page = { items: ids('s', 0, 200, 'spec_id') };
+	const ctx = context({ params: { resource: 'data', operation: 'listDatasets', returnAll: true }, responses: [page, page, page] });
+	const [out] = await run(ctx);
+	assert.equal(out.length, 200); // the repeated page added nothing, so paging stopped
+	assert.equal(ctx.calls.length, 2);
+});
+
+test('file Get Many: the endpoint returns the whole list; Limit keeps the first entries', async () => {
+	const files = { files: ids('f', 0, 30, 'file_id') };
+	const limited = context({ params: { resource: 'file', operation: 'getAll', returnAll: false, limit: 5 }, responses: [files] });
+	const [first] = await run(limited);
+	assert.deepEqual(first.map((o) => o.json.file_id), ['f0', 'f1', 'f2', 'f3', 'f4']);
+	assert.equal(limited.calls.length, 1);
+	assert.equal(limited.calls[0].qs, undefined);
+	const all = context({ params: { resource: 'file', operation: 'getAll', returnAll: true }, responses: [files] });
+	const [everything] = await run(all);
+	assert.equal(everything.length, 30);
+});
+
+test('the dataset picker lists every dataset across pages', async () => {
+	const ctx = context({ responses: [{ items: ids('s', 0, 200, 'spec_id') }, { items: [{ spec_id: 'last', name: 'Last' }] }] });
+	const options = await node.methods.loadOptions.getDatasets.call(ctx);
+	assert.equal(options.length, 201);
+	assert.equal(options[200].value, 'last');
+});
+
+test('list operations offer Return All and a Limit shown only without it, in the form', () => {
+	const props = node.description.properties;
+	for (const [resource, operation] of [['task', 'getAll'], ['task', 'getRuns'], ['data', 'listDatasets'], ['file', 'getAll']]) {
+		const shownFor = (p) => p.displayOptions?.show?.resource?.includes(resource) && p.displayOptions?.show?.operation?.includes(operation);
+		const returnAll = props.find((p) => p.name === 'returnAll' && shownFor(p));
+		const limit = props.find((p) => p.name === 'limit' && shownFor(p));
+		assert.ok(returnAll, `${resource} ${operation}: Return All`);
+		assert.ok(limit, `${resource} ${operation}: Limit`);
+		assert.deepEqual(limit.displayOptions.show.returnAll, [false]);
+		// The node pages, so a Limit has no ceiling that a single request would cut.
+		assert.equal(limit.typeOptions.maxValue, undefined);
+		assert.equal(limit.typeOptions.minValue, 1);
+	}
+});
+
+test('optional upload settings sit in an Options collection, not the top of the form', () => {
+	const props = node.description.properties;
+	assert.equal(props.find((p) => p.name === 'fileName'), undefined);
+	const options = props.find((p) => p.name === 'uploadOptions');
+	assert.equal(options.type, 'collection');
+	assert.deepEqual(options.options.map((o) => o.name), ['fileName']);
+});
+
+test('upload saves under the name given in Options', async () => {
+	const ctx = context({
+		params: { resource: 'file', operation: 'upload', binaryPropertyName: 'data', uploadOptions: { fileName: 'March invoice.pdf' } },
+		binary: { fileName: 'scan001.pdf', mimeType: 'application/pdf' },
+		responses: [{ file_id: 'f1' }],
+	});
+	await run(ctx);
+	assert.equal(ctx.calls[0].body.get('file').name, 'March invoice.pdf');
 });
 
 test('upload sends the file as multipart with a key that makes retries safe', async () => {
-	const params = { resource: 'file', operation: 'upload', binaryPropertyName: 'data', fileName: '' };
+	const params = { resource: 'file', operation: 'upload', binaryPropertyName: 'data', uploadOptions: {} };
 	const binary = { fileName: 'invoice.pdf', mimeType: 'application/pdf' };
 	const first = context({ params, binary, responses: [{ file_id: 'f1' }] });
 	const again = context({ params, binary, responses: [{ file_id: 'f1' }] });

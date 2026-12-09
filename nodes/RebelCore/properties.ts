@@ -4,6 +4,28 @@ const show = (resource: string, operation?: string[]) => ({
 	show: operation ? { resource: [resource], operation } : { resource: [resource] },
 });
 
+/** Return All, and Limit shown only when Return All is off. The node pages for
+ * the user, so any limit is honoured, whatever one request may ask for. */
+const returnAllAndLimit = (resource: string, operations: string[]): INodeProperties[] => [
+	{
+		displayName: 'Return All',
+		name: 'returnAll',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to return all results or only up to a given limit',
+		displayOptions: show(resource, operations),
+	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 50,
+		description: 'Max number of results to return',
+		displayOptions: { show: { resource: [resource], operation: operations, returnAll: [false] } },
+	},
+];
+
 export const resourceProperty: INodeProperties = {
 	displayName: 'Resource',
 	name: 'resource',
@@ -112,6 +134,7 @@ const dataProperties: INodeProperties[] = [
 		],
 		default: 'ask',
 	},
+	...returnAllAndLimit('data', ['listDatasets']),
 	{
 		displayName: 'Question',
 		name: 'question',
@@ -216,13 +239,23 @@ const fileProperties: INodeProperties[] = [
 		displayOptions: show('file', ['upload']),
 	},
 	{
-		displayName: 'File Name',
-		name: 'fileName',
-		type: 'string',
-		default: '',
-		description: 'Leave empty to keep the file’s own name',
+		displayName: 'Options',
+		name: 'uploadOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
 		displayOptions: show('file', ['upload']),
+		options: [
+			{
+				displayName: 'File Name',
+				name: 'fileName',
+				type: 'string',
+				default: '',
+				description: 'The name to save the file under. Leave empty to keep the file’s own name.',
+			},
+		],
 	},
+	...returnAllAndLimit('file', ['getAll']),
 	fileId(['delete', 'download', 'get']),
 	{
 		displayName: 'Put Output File in Field',
@@ -383,15 +416,7 @@ const taskProperties: INodeProperties[] = [
 			{ displayName: 'Title', name: 'title', type: 'string', default: '' },
 		],
 	},
-	{
-		displayName: 'Limit',
-		name: 'limit',
-		type: 'number',
-		typeOptions: { minValue: 1, maxValue: 200 },
-		default: 50,
-		description: 'Max number of results to return',
-		displayOptions: show('task', ['getAll', 'getRuns']),
-	},
+	...returnAllAndLimit('task', ['getAll', 'getRuns']),
 ];
 
 export const nodeProperties: INodeProperties[] = [
